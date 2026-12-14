@@ -35,6 +35,10 @@ type Separator interface {
 // Order is the priority of Demucs' four sources on the Amiga's channels.
 var Order = []string{"drums", "bass", "vocals", "other"}
 
+// Extra are sources only some models produce (htdemucs_6s), placed after
+// Order.
+var Extra = []string{"guitar", "piano"}
+
 // Demucs runs Meta's Demucs (pip install demucs) as an external program.
 type Demucs struct {
 	Model string // e.g. htdemucs (default), htdemucs_ft (better, 4x slower)
@@ -129,6 +133,13 @@ func (d *Demucs) Separate(ctx context.Context, input, outDir string, progress fu
 			return nil, fmt.Errorf("demucs did not write %s", p)
 		}
 		stems = append(stems, Stem{Name: name, Path: p})
+	}
+	// The six-source model adds guitar and piano.
+	for _, name := range Extra {
+		p := filepath.Join(dir, name+".wav")
+		if _, err := os.Stat(p); err == nil {
+			stems = append(stems, Stem{Name: name, Path: p})
+		}
 	}
 	return stems, nil
 }

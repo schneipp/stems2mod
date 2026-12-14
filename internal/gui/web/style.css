@@ -1,0 +1,123 @@
+/* Colours in the spirit of the Amiga Workbench: grey desk, blue title
+   bars, white and black bevels, orange highlights. */
+:root {
+  --desk: #9aa3ad;
+  --panel: #c8ccd2;
+  --blue: #1f4f9c;
+  --orange: #f08a24;
+  --ink: #101418;
+  --light: #ffffff;
+  --shade: #4a5058;
+  --mono: "Topaz", "IBM Plex Mono", "Menlo", "Consolas", monospace;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--desk);
+  color: var(--ink);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.titlebar {
+  background: var(--blue);
+  color: var(--light);
+  padding: 10px 20px;
+  border-bottom: 3px solid var(--orange);
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.titlebar .title { font: 700 22px var(--mono); letter-spacing: 1px; }
+.titlebar .subtitle { opacity: .85; }
+main { max-width: 1100px; margin: 20px auto; padding: 0 16px; display: grid; gap: 18px; }
+.window {
+  background: var(--panel);
+  border: 2px solid;
+  border-color: var(--light) var(--shade) var(--shade) var(--light);
+  padding: 0 16px 16px;
+}
+.window h2 {
+  margin: 0 -16px 14px;
+  padding: 6px 14px;
+  background: var(--blue);
+  color: var(--light);
+  font: 700 15px var(--mono);
+  letter-spacing: .5px;
+}
+h3 { font: 700 14px var(--mono); margin: 18px 0 6px; }
+.drop {
+  border: 2px dashed var(--shade);
+  background: #dfe2e6;
+  padding: 18px;
+  text-align: center;
+  cursor: pointer;
+}
+.drop.over { border-color: var(--orange); background: #fff2e4; }
+.drop p { margin: 4px 0; }
+.hint { color: #3a4048; font-size: 13px; }
+.link { color: var(--blue); text-decoration: underline; cursor: pointer; }
+.files { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 6px; }
+.files li {
+  display: grid;
+  grid-template-columns: 28px 1fr auto auto;
+  gap: 10px;
+  align-items: center;
+  background: var(--light);
+  border: 1px solid var(--shade);
+  padding: 6px 8px;
+}
+.files .num { font: 700 13px var(--mono); color: var(--blue); }
+.files .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.files .actions button { width: 28px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px 16px; margin-bottom: 16px; }
+.grid label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+input, select, button {
+  font: inherit;
+  padding: 5px 7px;
+  border: 2px solid;
+  border-color: var(--shade) var(--light) var(--light) var(--shade);
+  background: var(--light);
+  color: var(--ink);
+}
+button, .button {
+  border-color: var(--light) var(--shade) var(--shade) var(--light);
+  background: #dfe2e6;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+  padding: 6px 14px;
+}
+button:active, .button:active { border-color: var(--shade) var(--light) var(--light) var(--shade); }
+.button.primary { background: var(--orange); color: var(--ink); font-weight: 700; }
+button:disabled { opacity: .5; cursor: default; }
+.log, .pattern {
+  background: #0b1b33;
+  color: #d8e4ff;
+  font: 13px/1.4 var(--mono);
+  padding: 10px 12px;
+  max-height: 260px;
+  overflow: auto;
+  margin: 0;
+  white-space: pre;
+}
+.pattern { max-height: 520px; }
+.pattern .row-num { color: var(--orange); }
+.pattern .beat { color: #ffffff; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.tile { background: var(--light); border: 1px solid var(--shade); padding: 8px 10px; }
+.tile .v { font: 700 20px var(--mono); color: var(--blue); }
+.tile .k { font-size: 12px; color: #3a4048; }
+.warning { background: #fff2e4; border-left: 4px solid var(--orange); padding: 6px 10px; margin-top: 8px; }
+.error { background: #ffe4e4; border-left: 4px solid #c0392b; padding: 6px 10px; margin-top: 8px; }
+.players { display: flex; gap: 18px; align-items: flex-end; flex-wrap: wrap; margin-top: 14px; }
+.players .label { display: block; font-size: 12px; font-weight: 600; }
+audio { height: 36px; }
+table { border-collapse: collapse; width: 100%; background: var(--light); font-size: 13px; }
+th, td { border: 1px solid #b4bac2; padding: 4px 8px; text-align: left; }
+th { background: #dfe2e6; }
+td.num { text-align: right; font-family: var(--mono); }
+.memory { display: flex; height: 22px; border: 1px solid var(--shade); background: var(--light); }
+.memory div { height: 100%; border-right: 1px solid var(--light); }
+.order { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.order button { padding: 2px 6px; font: 12px var(--mono); }
+.order button.on { background: var(--orange); }

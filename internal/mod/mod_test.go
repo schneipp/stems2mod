@@ -52,3 +52,34 @@ func TestValidateRejectsTooManyOrders(t *testing.T) {
 		t.Error("expected an error for 129 order positions")
 	}
 }
+
+func TestParseRoundTrip(t *testing.T) {
+	p := NewPattern()
+	p[3][2] = Cell{Note: 35, Sample: 2, Effect: 0x9, Param: 0x10}
+	m := &Module{
+		Title:    "round",
+		Samples:  []Sample{{Name: "a", Data: []int8{0, 0, 5, -5}, Volume: 64}, {Name: "b", Data: make([]int8, 8), Volume: 3, LoopStart: 2, LoopLength: 4}},
+		Patterns: []*Pattern{NewPattern(), p},
+		Order:    []int{1, 0, 1},
+	}
+	var buf bytes.Buffer
+	if err := m.Write(&buf); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Parse(buf.Bytes())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Title != "round" || len(got.Samples) != 2 || len(got.Patterns) != 2 || len(got.Order) != 3 {
+		t.Fatalf("parsed %q, %d samples, %d patterns, %d orders", got.Title, len(got.Samples), len(got.Patterns), len(got.Order))
+	}
+	if *got.Patterns[1] != *p {
+		t.Error("pattern differs after round trip")
+	}
+	if s := got.Samples[1]; s.Volume != 3 || s.LoopStart != 2 || s.LoopLength != 4 || len(s.Data) != 8 {
+		t.Errorf("sample 2 = %+v", s)
+	}
+	if got.Samples[0].Data[2] != 5 || got.Samples[0].Data[3] != -5 {
+		t.Error("sample data differs")
+	}
+}

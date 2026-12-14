@@ -184,11 +184,17 @@ func Build(sources []*SampleSource, data [][]int8, events []Event, opt Options) 
 		}
 	}
 
-	lastRow := 0
+	// The song ends when the last sound has rung out, but at most one bar
+	// after the last note.
+	lastRow, endRow := 0, 0
 	for _, n := range notes {
 		lastRow = max(lastRow, n.row+1)
+		if !n.cut {
+			endRow = max(endRow, n.row+n.lengthRows)
+		}
 	}
-	numPat := (lastRow + mod.Rows - 1) / mod.Rows
+	endRow = max(lastRow, min(endRow, lastRow+4*t.RowsPerBeat))
+	numPat := (endRow + mod.Rows - 1) / mod.Rows
 	if numPat == 0 {
 		numPat = 1
 	}
@@ -246,6 +252,16 @@ func Build(sources []*SampleSource, data [][]int8, events []Event, opt Options) 
 	}
 
 	setTempo(grid[0], t)
+	if r := endRow % mod.Rows; r != 0 {
+		// End the last pattern early with a pattern break (D00).
+		row := &grid[numPat-1][r-1]
+		for c := range row {
+			if row[c].Effect == 0 && row[c].Param == 0 {
+				row[c].Effect = 0xD
+				break
+			}
+		}
+	}
 
 	// Reuse identical patterns.
 	m := &mod.Module{Title: opt.Title}
@@ -265,7 +281,7 @@ func Build(sources []*SampleSource, data [][]int8, events []Event, opt Options) 
 	for i, s := range sources {
 		m.Samples = append(m.Samples, mod.Sample{Name: s.Name, Data: data[i], Volume: defVol[i]})
 	}
-	rep.Rows = lastRow
+	rep.Rows = endRow
 	rep.Positions = len(m.Order)
 	rep.UniquePatterns = len(m.Patterns)
 	rep.SampleBytes = m.SampleBytes()

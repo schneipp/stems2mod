@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>stems2mod</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<header class="titlebar">
+  <span class="title">stems2mod</span>
+  <span class="subtitle">Ableton-Stems oder MP3 &rarr; ProTracker-MOD f&uuml;r den Amiga</span>
+</header>
+
+<main>
+  <section class="window" id="source">
+    <h2>1 &middot; Quelle</h2>
+    <div id="drop" class="drop" tabindex="0">
+      <p><strong>Dateien hierher ziehen</strong> oder <label class="link">ausw&auml;hlen<input id="pick" type="file" multiple accept=".wav,.wave,.mp3,audio/*" hidden></label></p>
+      <p class="hint">Mehrere WAV-Stems ab Takt 1, wichtigste zuerst &ndash; oder ein einzelnes MP3, das per KI (Demucs) in Drums, Bass, Vocals und Rest getrennt wird.</p>
+    </div>
+    <ol id="files" class="files"></ol>
+    <p id="demucs" class="hint"></p>
+  </section>
+
+  <section class="window" id="settings">
+    <h2>2 &middot; Einstellungen</h2>
+    <div class="grid">
+      <label>Tempo (BPM)<input id="bpm" type="number" min="30" max="300" step="0.01" placeholder="automatisch"></label>
+      <label>Erster Beat (s)<input id="firstBeat" type="number" step="0.001" value="0" title="Nur mit festem Tempo: wann der erste Beat in der Datei liegt"></label>
+      <label>Sample-Qualit&auml;t<select id="note"></select></label>
+      <label>Mindestens<select id="minNote"></select></label>
+      <label>Sample-Speicher (KB)<input id="budget" type="number" min="16" max="2048" step="16"></label>
+      <label>Zeilen pro Beat<select id="rpb"><option value="4">4 (16tel)</option><option value="8">8 (32tel)</option><option value="3">3 (Triolen)</option></select></label>
+      <label>St&uuml;ckl&auml;nge (Beats)<select id="chunkBeats"><option value="0.5">&frac12;</option><option value="1">1</option><option value="2">2</option><option value="4">4 (1 Takt)</option></select></label>
+      <label>Drum-&Auml;hnlichkeit (dB)<input id="similarity" type="number" min="1" max="20" step="0.5" title="H&ouml;her = weniger, dafür gröber zusammengefasste Samples"></label>
+      <label>Demucs-Modell<select id="model"><option value="htdemucs">htdemucs (schnell)</option><option value="htdemucs_ft">htdemucs_ft (besser, 4&times; langsamer)</option><option value="htdemucs_6s">htdemucs_6s (+ Gitarre, Piano)</option></select></label>
+      <label>Titel<input id="title" type="text" maxlength="20" placeholder="Dateiname"></label>
+    </div>
+    <button id="go" class="button primary" disabled>Umwandeln</button>
+  </section>
+
+  <section class="window" id="progress" hidden>
+    <h2>3 &middot; Fortschritt</h2>
+    <pre id="log" class="log"></pre>
+  </section>
+
+  <section class="window" id="result" hidden>
+    <h2>4 &middot; Ergebnis</h2>
+    <div id="tiles" class="tiles"></div>
+    <div id="warnings"></div>
+    <div class="players">
+      <div><span class="label">Original</span><audio id="orig" controls preload="none"></audio></div>
+      <div><span class="label">Amiga-Vorschau</span><audio id="prev" controls preload="none"></audio></div>
+      <a id="download" class="button primary" href="#">.MOD herunterladen</a>
+    </div>
+    <h3>Speicher</h3>
+    <div id="memory" class="memory"></div>
+    <h3>Spuren</h3>
+    <table id="stems"></table>
+    <h3>Samples</h3>
+    <table id="samples"></table>
+    <h3>Patterns</h3>
+    <div id="order" class="order"></div>
+    <pre id="pattern" class="pattern"></pre>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

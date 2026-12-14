@@ -154,16 +154,25 @@ func decode(buf []byte, format, channels, bits, rate int) (*Audio, error) {
 
 // WriteFile writes a mono 16-bit PCM WAV file.
 func WriteFile(path string, a *Audio) error {
-	f, err := os.Create(path)
-	if err != nil {
-		return err
-	}
-	defer f.Close()
-	data := make([]byte, 2*len(a.Samples))
-	for i, s := range a.Samples {
-		v := math.Round(s * 32767)
-		v = math.Max(-32768, math.Min(32767, v))
-		binary.LittleEndian.PutUint16(data[2*i:], uint16(int16(v)))
+	return writePCM(path, a.Rate, a.Samples)
+}
+
+// WriteStereoFile writes a 16-bit PCM stereo WAV file.
+func WriteStereoFile(path string, rate int, l, r []float64) error {
+	return writePCM(path, rate, l, r)
+}
+
+// Encode returns a 16-bit PCM WAV file of the given channels in memory.
+func Encode(rate int, channels ...[]float64) []byte {
+	n := len(channels[0])
+	nc := len(channels)
+	data := make([]byte, 2*n*nc)
+	for i := 0; i < n; i++ {
+		for c, ch := range channels {
+			v := math.Round(ch[i] * 32767)
+			v = math.Max(-32768, math.Min(32767, v))
+			binary.LittleEndian.PutUint16(data[2*(i*nc+c):], uint16(int16(v)))
+		}
 	}
 	h := make([]byte, 44)
 	copy(h[0:], "RIFF")
@@ -171,16 +180,16 @@ func WriteFile(path string, a *Audio) error {
 	copy(h[8:], "WAVEfmt ")
 	binary.LittleEndian.PutUint32(h[16:], 16)
 	binary.LittleEndian.PutUint16(h[20:], fmtPCM)
-	binary.LittleEndian.PutUint16(h[22:], 1)
-	binary.LittleEndian.PutUint32(h[24:], uint32(a.Rate))
-	binary.LittleEndian.PutUint32(h[28:], uint32(a.Rate*2))
-	binary.LittleEndian.PutUint16(h[32:], 2)
+	binary.LittleEndian.PutUint16(h[22:], uint16(nc))
+	binary.LittleEndian.PutUint32(h[24:], uint32(rate))
+	binary.LittleEndian.PutUint32(h[28:], uint32(rate*2*nc))
+	binary.LittleEndian.PutUint16(h[32:], uint16(2*nc))
 	binary.LittleEndian.PutUint16(h[34:], 16)
 	copy(h[36:], "data")
 	binary.LittleEndian.PutUint32(h[40:], uint32(len(data)))
-	if _, err := f.Write(h); err != nil {
-		return err
-	}
-	_, err = f.Write(data)
-	return err
+	return append(h, data...)
+}
+
+func writePCM(path string, rate int, channels ...[]float64) error {
+	return os.WriteFile(path, Encode(rate, channels...), 0o644)
 }

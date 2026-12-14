@@ -6,13 +6,13 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 
 	"stems2mod/internal/audio"
 	"stems2mod/internal/convert"
 	"stems2mod/internal/mod"
+	"stems2mod/internal/player"
 	"stems2mod/internal/separate"
 	"stems2mod/internal/wav"
 )
@@ -38,6 +38,7 @@ type Result struct {
 	Output  string
 	Preview string
 	Stems   []string // files that were converted (after separation)
+	Mix     string   // the full mix that was separated, if any
 }
 
 // Stem is a file with its conversion mode.
@@ -72,7 +73,9 @@ func Run(ctx context.Context, j Job, log func(string)) (*Result, error) {
 		log = func(string) {}
 	}
 	var stems []Stem
+	mix := ""
 	if j.NeedsSeparation() {
+		mix = ParseStem(j.Files[0]).Path
 		dir := j.StemsDir
 		if dir == "" {
 			dir = strings.TrimSuffix(j.Output, filepath.Ext(j.Output)) + "_stems"
@@ -118,7 +121,7 @@ func Run(ctx context.Context, j Job, log func(string)) (*Result, error) {
 	if err := cr.Module.WriteFile(j.Output); err != nil {
 		return nil, err
 	}
-	res := &Result{Result: cr, Output: j.Output, Stems: names}
+	res := &Result{Result: cr, Output: j.Output, Stems: names, Mix: mix}
 	if j.DumpDir != "" {
 		if err := dumpSamples(cr.Module, j.DumpDir); err != nil {
 			return nil, err
@@ -135,17 +138,15 @@ func Run(ctx context.Context, j Job, log func(string)) (*Result, error) {
 	return res, nil
 }
 
-// Render plays a module into a 16-bit WAV file with openmpt123.
+// Render plays a module into a 16-bit stereo WAV file with the built-in
+// player.
 func Render(module, wavPath string) error {
-	p, err := exec.LookPath("openmpt123")
+	m, err := mod.ReadFile(module)
 	if err != nil {
-		return fmt.Errorf("openmpt123 not installed")
+		return err
 	}
-	out, err := exec.Command(p, "--batch", "--quiet", "--render", "--force", "--samplerate", "44100", "--no-float", module).CombinedOutput()
-	if err != nil {
-		return fmt.Errorf("openmpt123: %v: %s", err, strings.TrimSpace(string(out)))
-	}
-	return os.Rename(module+".wav", wavPath)
+	st := player.Render(m, player.Options{Rate: 44100, Separation: 0.5})
+	return wav.WriteStereoFile(wavPath, st.Rate, st.L, st.R)
 }
 
 func dumpSamples(m *mod.Module, dir string) error {

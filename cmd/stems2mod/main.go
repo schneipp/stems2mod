@@ -42,7 +42,7 @@ func main() {
 		title     = flag.String("title", "", "module title (default: output file name)")
 		model     = flag.String("demucs-model", "htdemucs", "Demucs model for MP3 input (htdemucs_ft is better but 4x slower)")
 		stemsDir  = flag.String("stems-dir", "", "where separated stems go (default: next to the output)")
-		preview   = flag.String("preview", "", "also render the module to this WAV with openmpt123, if installed")
+		preview   = flag.String("preview", "", "also render the module to this WAV (built-in player)")
 		dump      = flag.String("dump-samples", "", "write every chosen sample as WAV into this directory")
 	)
 	flag.Usage = func() {
