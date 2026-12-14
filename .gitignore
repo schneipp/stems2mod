@@ -1,0 +1,5 @@
+/stems2mod
+/testdata/
+*.mod
+*.wav
+/dist/
