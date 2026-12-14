@@ -133,3 +133,36 @@ func synthHat(rng *rand.Rand, decay float64) []float64 {
 	}
 	return out
 }
+
+// Bass renders a one-bar bass line that repeats, with a different last
+// bar in every four (a fill), as plain sawtooth notes.
+func Bass(bpm float64, bars int) Stem {
+	step := 60 / bpm / 4
+	n := int(float64(bars*16)*step*Rate) + Rate
+	s := Stem{Name: "bass", Samples: make([]float64, n)}
+	line := []int{0, -1, 0, 12, -1, 0, 7, -1, 0, -1, 0, 12, 10, -1, 7, 5} // semitones, -1 = rest
+	fill := []int{0, 3, 5, 7, 10, 12, 10, 7, 5, 3, 0, -1, 12, -1, 12, -1}
+	for st := 0; st < bars*16; st++ {
+		pat := line
+		if st/16%4 == 3 {
+			pat = fill
+		}
+		semi := pat[st%16]
+		if semi < 0 {
+			continue
+		}
+		f := 55 * math.Pow(2, float64(semi)/12)
+		t0 := float64(st) * step
+		a := int(t0 * Rate)
+		l := int(step * 0.9 * Rate)
+		phase := 0.0
+		for i := 0; i < l && a+i < n; i++ {
+			phase += f / Rate
+			saw := 2*(phase-math.Floor(phase)) - 1
+			env := math.Min(1, float64(i)/(0.003*Rate)) * math.Min(1, float64(l-i)/(0.005*Rate))
+			s.Samples[a+i] += 0.5 * saw * env
+		}
+		s.Hits = append(s.Hits, t0)
+	}
+	return s
+}

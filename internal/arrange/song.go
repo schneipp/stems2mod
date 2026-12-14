@@ -14,6 +14,15 @@ type Event struct {
 	Sample int     // index into the sample list (0-based)
 	Time   float64 // seconds from song start
 	Amp    float64 // wanted peak amplitude in the stem's scale
+	// Offset starts the sample this many bytes in, with the 9xx command.
+	// It must be a multiple of 256 and at most 0xFF00. Such notes play at
+	// the sample's default volume, since the effect slot is taken.
+	Offset int
+	// Duration is how long the note keeps its channel, in seconds; 0 means
+	// the rest of the sample.
+	Duration float64
+	// Cut silences the stem's channel (C00) instead of playing a note.
+	Cut bool
 }
 
 // Timing describes how song time maps to tracker rows.
@@ -57,15 +66,17 @@ type Options struct {
 
 // Report summarises what was built.
 type Report struct {
-	Events, Dropped, Delayed int
-	DroppedByStem            map[int]int
-	Rows, Positions          int
-	UniquePatterns           int
-	SampleBytes              int
+	Events, Dropped, Delayed, Cuts int
+	DroppedByStem                  map[int]int
+	Rows, Positions                int
+	UniquePatterns                 int
+	SampleBytes                    int
 }
 
 type placed struct {
 	row, tick  int
+	offset     int
+	cut        bool
 	sample     int
 	stem       int
 	volume     int
@@ -89,10 +100,14 @@ func Build(sources []*SampleSource, data [][]int8, events []Event, opt Options) 
 	// recreates the event's level is amp / sourcePeak relative to the
 	// loudest event in the song.
 	loudest := 0.0
+	var notesOnly []Event
 	for _, e := range events {
-		loudest = math.Max(loudest, e.Amp)
+		if !e.Cut {
+			loudest = math.Max(loudest, e.Amp)
+			notesOnly = append(notesOnly, e)
+		}
 	}
-	levels := velocityLevels(events, len(sources), loudest, opt.VelocityTolerance)
+	levels := velocityLevels(notesOnly, len(sources), loudest, opt.VelocityTolerance)
 	vol := func(e Event) int {
 		if loudest == 0 {
 			return 64
@@ -110,7 +125,7 @@ func Build(sources []*SampleSource, data [][]int8, events []Event, opt Options) 
 	for i := range counts {
 		counts[i] = map[int]int{}
 	}
-	for _, e := range events {
+	for _, e := range notesOnly {
 		counts[e.Sample][vol(e)]++
 	}
 	defVol := make([]int, len(sources))
@@ -126,9 +141,16 @@ func Build(sources []*SampleSource, data [][]int8, events []Event, opt Options) 
 
 	var notes []placed
 	for _, e := range events {
-		pos := e.Time / rowSec
-		p := placed{sample: e.Sample, stem: e.Stem, volume: vol(e)}
-		if opt.NoteDelay && p.volume == defVol[e.Sample] {
+		pos := math.Max(0, e.Time/rowSec)
+		if e.Cut {
+			notes = append(notes, placed{row: int(math.Round(pos)), stem: e.Stem, sample: e.Sample, cut: true})
+			continue
+		}
+		p := placed{sample: e.Sample, stem: e.Stem, volume: vol(e), offset: e.Offset}
+		if p.offset > 0 {
+			p.volume = defVol[e.Sample]
+		}
+		if opt.NoteDelay && p.volume == defVol[e.Sample] && p.offset == 0 {
 			p.row = int(math.Floor(pos + 0.5/float64(t.Speed)))
 			p.tick = int(math.Round((pos - float64(p.row)) * float64(t.Speed)))
 			if p.tick >= t.Speed {
@@ -140,7 +162,10 @@ func Build(sources []*SampleSource, data [][]int8, events []Event, opt Options) 
 		} else {
 			p.row = int(math.Round(pos))
 		}
-		dur := float64(len(data[e.Sample])) / mod.RateForNote(sources[e.Sample].Note)
+		dur := e.Duration
+		if dur <= 0 {
+			dur = float64(len(data[e.Sample])-e.Offset) / mod.RateForNote(sources[e.Sample].Note)
+		}
 		p.lengthRows = int(math.Ceil(dur / rowSec))
 		notes = append(notes, p)
 	}
@@ -148,9 +173,16 @@ func Build(sources []*SampleSource, data [][]int8, events []Event, opt Options) 
 		if notes[a].row != notes[b].row {
 			return notes[a].row < notes[b].row
 		}
+		if notes[a].cut != notes[b].cut {
+			return notes[a].cut // cuts first, so a new note on that row wins
+		}
 		return notes[a].stem < notes[b].stem
 	})
-	rep.Events = len(notes)
+	for _, n := range notes {
+		if !n.cut {
+			rep.Events++
+		}
+	}
 
 	lastRow := 0
 	for _, n := range notes {
@@ -181,6 +213,16 @@ func Build(sources []*SampleSource, data [][]int8, events []Event, opt Options) 
 		}
 		used := [mod.Channels]bool{}
 		for _, n := range notes[i:j] {
+			if n.cut {
+				for c, ch := range chans {
+					if ch.stem == n.stem && ch.busyUntil > row && !used[c] {
+						grid[row/mod.Rows][row%mod.Rows][c] = mod.Cell{Note: -1, Effect: 0xC}
+						chans[c].busyUntil = row
+						rep.Cuts++
+					}
+				}
+				continue
+			}
 			c := pickChannel(chans, used, n, row)
 			if c < 0 {
 				rep.Dropped++
@@ -190,7 +232,9 @@ func Build(sources []*SampleSource, data [][]int8, events []Event, opt Options) 
 			used[c] = true
 			chans[c] = channelState{busyUntil: row + n.lengthRows, stem: n.stem, lastRow: row}
 			cell := mod.Cell{Note: sources[n.sample].Note, Sample: n.sample + 1}
-			if n.volume != defVol[n.sample] {
+			if n.offset > 0 {
+				cell.Effect, cell.Param = 0x9, byte(n.offset>>8)
+			} else if n.volume != defVol[n.sample] {
 				cell.Effect, cell.Param = 0xC, byte(n.volume)
 			} else if n.tick > 0 {
 				cell.Effect, cell.Param = 0xE, 0xD0|byte(n.tick)

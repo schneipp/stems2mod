@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 )
 
 const (
@@ -201,4 +202,22 @@ func fixed(s string, n int) []byte {
 	b := make([]byte, n)
 	copy(b, s)
 	return b
+}
+
+// ParseNote reads a tracker note name such as "C-3" or "C#2".
+func ParseNote(s string) (int, error) {
+	s = strings.ToUpper(strings.TrimSpace(s))
+	if len(s) != 3 {
+		return 0, fmt.Errorf("note %q: use the form C-3 or C#2", s)
+	}
+	for i, n := range noteNames {
+		if s[:2] == n {
+			oct := int(s[2] - '1')
+			if oct < 0 || oct > 2 {
+				break
+			}
+			return oct*12 + i, nil
+		}
+	}
+	return 0, fmt.Errorf("note %q: ProTracker notes run from C-1 to B-3", s)
 }

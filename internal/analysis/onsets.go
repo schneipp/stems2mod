@@ -172,5 +172,5 @@ func rising(energy []float64, f int) bool {
 	if f-span >= 0 {
 		before = energy[f-span]
 	}
-	return after > 1.25*before
+	return after > 2*before
 }

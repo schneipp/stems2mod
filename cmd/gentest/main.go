@@ -2,7 +2,8 @@
 //
 //	gentest -bpm 120 -bars 16 -o testdata
 //
-// It writes kick.wav, snare.wav, hats.wav and drums.wav (all three mixed).
+// It writes kick.wav, snare.wav, hats.wav, drums.wav (the three mixed),
+// bass.wav and mix.wav (drums and bass).
 package main
 
 import (
@@ -25,7 +26,14 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-	for _, s := range synth.Drums(*bpm, *bars, *humanize, 42) {
+	stems := append(synth.Drums(*bpm, *bars, *humanize, 42), synth.Bass(*bpm, *bars))
+	// A full mix of everything, as a stand-in for a finished song.
+	mix := synth.Stem{Name: "mix", Samples: make([]float64, len(stems[3].Samples))}
+	for i := range mix.Samples {
+		mix.Samples[i] = stems[3].Samples[i] + 0.4*stems[4].Samples[i]
+	}
+	stems = append(stems, mix)
+	for _, s := range stems {
 		p := filepath.Join(*dir, s.Name+".wav")
 		if err := wav.WriteFile(p, &wav.Audio{Rate: synth.Rate, Samples: s.Samples}); err != nil {
 			fmt.Fprintln(os.Stderr, err)
