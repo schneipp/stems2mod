@@ -92,8 +92,8 @@ func DefaultConfig() Config {
 	return Config{
 		RowsPerBeat:       4,
 		Budget:            1 << 20, // 1 MB of the A1200's 2 MB chip RAM
-		Note:              24, // C-3
-		MinNote:           12, // C-2
+		Note:              24,      // C-3
+		MinNote:           12,      // C-2
 		Similarity:        6,
 		Sensitivity:       analysis.DefaultOnsetOptions.Sensitivity,
 		VelocityTolerance: 2.5,
